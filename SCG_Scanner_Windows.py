@@ -878,7 +878,9 @@ class App(tk.Tk):
                          ("↑  Monter", lambda: self.move_page(-1)), ("↓  Descendre", lambda: self.move_page(1)),
                          ("Supprimer la page", self.delete_page)):
             ttk.Button(bar, text=text, style="Ghost.TButton", command=fn).pack(side="left", padx=(0, 8))
-        t = ttk.Treeview(body, columns=("pos", "src", "rot"), show="headings", selectmode="browse")
+        t = ttk.Treeview(body, columns=("pos", "src", "rot"), show="tree headings", selectmode="browse")
+        t.heading("#0", text="")
+        t.column("#0", width=self.px(150), minwidth=self.px(110), anchor="w", stretch=False)
         for col, text, w in (("pos", "Position", 110), ("src", "Page d'origine", 190), ("rot", "Rotation", 130)):
             anc = "center" if col == "pos" else "w"
             t.heading(col, text=text, anchor=anc); t.column(col, width=self.px(w), anchor=anc, stretch=(col == "src"))
@@ -909,8 +911,11 @@ class App(tk.Tk):
             self._preview_text("Ouvrez un PDF pour afficher son aperçu."); return
         for pos, it in enumerate(self.edit_items):
             changed = it["rot"] != it["orig"] or it["src"] != pos
-            t.insert("", "end", iid=str(pos), values=(pos + 1, f"Page {it['src'] + 1}", f"{it['rot']}°"),
-                     image=self._thumbs.get((it["src"], it["rot"])), tags=("changed",) if changed else ())
+            row = {"values": (pos + 1, f"Page {it['src'] + 1}", f"{it['rot']}°"),
+                   "tags": ("changed",) if changed else ()}
+            thumb = self._thumbs.get((it["src"], it["rot"]))
+            if thumb is not None: row["image"] = thumb
+            t.insert("", "end", iid=str(pos), **row)
         if select is not None and 0 <= select < len(self.edit_items):
             t.selection_set(str(select)); t.see(str(select))
         self._show_preview(); self._queue_thumbs()
